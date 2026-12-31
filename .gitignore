@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+release/
+coverage/
+.DS_Store
+*.log
+*.txt
+*.db*
+*.bak*
+secrets.toml
+tmp/
+.env
+.env.local
+.env.*.local
+.aistudio/
+public/assets/

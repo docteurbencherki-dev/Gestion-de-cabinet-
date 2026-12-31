@@ -1,0 +1,576 @@
+@import "tailwindcss";
+
+@theme {
+  --color-medical-blue: #2563eb;
+  --color-medical-bg: #f8faff;
+  --color-primary: #2563eb;
+}
+
+@layer base {
+  :root {
+    --app-header-height: 74px;
+    --table-margin-top: 14px;
+    --tabs-bar-height: 53px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100vw;
+    overflow-x: clip;
+    width: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Allow text selection ONLY in form fields and editable areas */
+  input,
+  textarea,
+  [contenteditable="true"],
+  .allow-select,
+  .selectable-text {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  input::selection,
+  textarea::selection,
+  [contenteditable="true"]::selection,
+  .allow-select::selection,
+  .selectable-text::selection {
+    background-color: #3b82f6 !important;
+    color: #ffffff !important;
+  }
+
+  /* Masquer les flèches d'incrémentation haut et bas sur les inputs de type number */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield !important;
+    appearance: textfield !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', 'Inter', sans-serif;
+  }
+
+  .font-stylish-numbers {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'tnum' on, 'lnum' on;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .font-stylish-time {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'tnum' on, 'lnum' on;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .font-stylish-phone {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'tnum' on, 'lnum' on;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+
+/* =========================================================================
+   SUPPRESSION GLOBALE ET TOTALE DES SCROLLBAR THUMBS (BARRES DE DÉFILEMENT)
+   Permet le défilement fluide (molette souris, tactile, clavier) sans aucun
+   curseur ni barre visible sur les côtés ou en bas.
+   ========================================================================= */
+html,
+body,
+#root,
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE & Edge */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  display: none !important;
+  background: transparent !important;
+}
+
+/* Compatibilité classes .custom-scrollbar et .no-scrollbar */
+.custom-scrollbar,
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+/* Barre de défilement discrète et élégante pour le tableau des patients */
+.table-scroll-container {
+  scrollbar-width: thin !important;
+  scrollbar-color: #94a3b8 #f1f5f9 !important;
+  -ms-overflow-style: auto !important;
+}
+.table-scroll-container::-webkit-scrollbar {
+  display: block !important;
+  width: 6px !important;
+  height: 6px !important;
+}
+.table-scroll-container::-webkit-scrollbar-track {
+  display: block !important;
+  background: #f1f5f9 !important;
+  border-radius: 9999px !important;
+}
+.table-scroll-container::-webkit-scrollbar-thumb {
+  display: block !important;
+  background: #94a3b8 !important;
+  border-radius: 9999px !important;
+}
+.table-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #64748b !important;
+}
+
+/* Barre de défilement élégante et fine pour la grille horaire de l'agenda */
+.main-calendar-wrapper .fc-scroller {
+  scrollbar-width: thin !important;
+  scrollbar-color: #cbd5e1 transparent !important;
+  -ms-overflow-style: auto !important;
+}
+
+.main-calendar-wrapper .fc-scroller::-webkit-scrollbar {
+  display: block !important;
+  width: 7px !important;
+  height: 7px !important;
+  background: transparent !important;
+}
+
+.main-calendar-wrapper .fc-scroller::-webkit-scrollbar-track {
+  display: block !important;
+  background: transparent !important;
+}
+
+.main-calendar-wrapper .fc-scroller::-webkit-scrollbar-thumb {
+  display: block !important;
+  background-color: #cbd5e1 !important;
+  border-radius: 9999px !important;
+}
+
+.main-calendar-wrapper .fc-scroller::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8 !important;
+}
+
+/* Défilement fluide jusqu'au bas de la grille et dégagement des derniers créneaux (23h) */
+.classic-scheduler .fc-timegrid-body {
+  margin-bottom: 4.5rem !important;
+}
+
+/* Prise en compte du Safe Area iOS pour le conteneur du calendrier */
+.main-calendar-wrapper {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Vue Mois (dayGridMonth) - Affichage épuré et harmonieux des jours avec compteur de RDV */
+.fc-dayGridMonth-view td.fc-daygrid-day,
+.main-calendar-wrapper td.fc-daygrid-day {
+  vertical-align: top !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease-in-out !important;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day:hover {
+  background-color: rgba(241, 245, 249, 0.8) !important;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day:hover .month-day-hover-plus,
+.main-calendar-wrapper td.fc-daygrid-day:hover .month-day-hover-plus {
+  opacity: 1 !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day.is-selected-month-day,
+.main-calendar-wrapper .fc-daygrid-day.is-selected-month-day {
+  background-color: rgba(26, 115, 232, 0.08) !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day.is-selected-month-day .fc-daygrid-day-frame,
+.main-calendar-wrapper .fc-daygrid-day.is-selected-month-day .fc-daygrid-day-frame {
+  box-shadow: inset 0 0 0 2px #1a73e8 !important;
+  background-color: rgba(26, 115, 232, 0.04) !important;
+  border-radius: 4px !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-frame,
+.main-calendar-wrapper .fc-daygrid-day-frame {
+  cursor: pointer !important;
+  height: 100% !important;
+  min-height: 100px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 6px 4px !important;
+  box-sizing: border-box !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-top,
+.main-calendar-wrapper .fc-daygrid-day-top {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-number,
+.main-calendar-wrapper .fc-daygrid-day-number {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-events {
+  display: none !important;
+}
+
+.fc-dayGridMonth-view .fc-col-header-cell {
+  padding: 8px 4px !important;
+  background-color: #f8fafc !important;
+}
+
+@keyframes termineReminderPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+  }
+}
+
+.animate-termine-reminder {
+  animation: termineReminderPulse 0.75s ease-in-out infinite;
+}
+
+@keyframes mobileTabSlideFromRight {
+  0% {
+    opacity: 0.45;
+    transform: translateX(36px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mobileTabSlideFromLeft {
+  0% {
+    opacity: 0.45;
+    transform: translateX(-36px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-mobile-swipe-next {
+  animation: mobileTabSlideFromRight 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-mobile-swipe-prev {
+  animation: mobileTabSlideFromLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animation de sonnerie uniquement pour la cloche SVG (la tuile reste fixe) */
+@keyframes homeReminderBellSwing {
+  0%,
+  64%,
+  100% {
+    transform: rotate(0deg);
+  }
+  7% {
+    transform: rotate(15deg);
+  }
+  15% {
+    transform: rotate(-13deg);
+  }
+  23% {
+    transform: rotate(12deg);
+  }
+  31% {
+    transform: rotate(-10deg);
+  }
+  39% {
+    transform: rotate(7.5deg);
+  }
+  47% {
+    transform: rotate(-5deg);
+  }
+  55% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes homeReminderClapperSwing {
+  0%,
+  66%,
+  100% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  9% {
+    transform: translateX(-6px) rotate(18deg);
+  }
+  17% {
+    transform: translateX(6px) rotate(-16deg);
+  }
+  25% {
+    transform: translateX(-5px) rotate(14deg);
+  }
+  33% {
+    transform: translateX(4.5px) rotate(-12deg);
+  }
+  41% {
+    transform: translateX(-3px) rotate(9deg);
+  }
+  49% {
+    transform: translateX(2px) rotate(-6deg);
+  }
+  57% {
+    transform: translateX(-1px) rotate(3deg);
+  }
+}
+
+@keyframes homeReminderArcPulse {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  14%,
+  36% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+  48% {
+    opacity: 0.45;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes homeReminderTileGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 18px 30px -10px rgba(109, 40, 217, 0.3),
+      0 6px 14px -4px rgba(109, 40, 217, 0.16),
+      0 0 0 0 rgba(124, 58, 237, 0.28),
+      inset 0 2px 0 rgba(255, 255, 255, 1);
+  }
+  45% {
+    box-shadow:
+      0 18px 32px -10px rgba(109, 40, 217, 0.36),
+      0 6px 16px -4px rgba(109, 40, 217, 0.2),
+      0 0 0 9px rgba(124, 58, 237, 0),
+      inset 0 2px 0 rgba(255, 255, 255, 1);
+  }
+}
+
+.animate-home-bell-svg-swing {
+  transform-box: view-box;
+  transform-origin: 80px 30px;
+  animation: homeReminderBellSwing 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-home-bell-clapper {
+  transform-box: view-box;
+  transform-origin: 80px 104px;
+  animation: homeReminderClapperSwing 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-home-bell-arc {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: homeReminderArcPulse 1.8s ease-in-out infinite;
+}
+
+.animate-home-bell-tile-pulse {
+  animation: homeReminderTileGlow 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-home-bell-svg-swing,
+  .animate-home-bell-clapper,
+  .animate-home-bell-arc,
+  .animate-home-bell-tile-pulse {
+    animation: none;
+  }
+}
+
+/* Ondes / rayonnements lumineux émanant des icônes Coran et Radio en lecture */
+@keyframes audioRadiateRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.88;
+  }
+  55% {
+    opacity: 0.36;
+  }
+  100% {
+    transform: scale(1.60);
+    opacity: 0;
+  }
+}
+
+@keyframes audioRadiateRingCompact {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes audioIconBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.06);
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes audioGlowAura {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(1.05);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.38);
+  }
+}
+
+.animate-audio-radiate-ring {
+  animation: audioRadiateRing 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-audio-radiate-ring-compact {
+  animation: audioRadiateRingCompact 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-audio-icon-breathe {
+  animation: audioIconBreathe 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-audio-glow-aura {
+  animation: audioGlowAura 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-audio-radiate-ring,
+  .animate-audio-radiate-ring-compact,
+  .animate-audio-icon-breathe,
+  .animate-audio-glow-aura {
+    animation: none;
+  }
+}
+
+@keyframes waitingRowGlow {
+  0%,
+  100% {
+    background-color: #d1fae5;
+    box-shadow: inset 0 0 0 2px #10b981, inset 0 0 22px rgba(16, 185, 129, 0.34), 0 0 14px rgba(16, 185, 129, 0.24);
+  }
+  50% {
+    background-color: #ecfdf5;
+    box-shadow: inset 0 0 0 2px #34d399, inset 0 0 10px rgba(16, 185, 129, 0.14), 0 0 4px rgba(16, 185, 129, 0.08);
+  }
+}
+
+.waiting-row-glow {
+  position: relative;
+  z-index: 20;
+  animation: waitingRowGlow 1.15s ease-in-out infinite;
+}
+
+.waiting-row-glow > td {
+  background-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-row-glow {
+    animation: none;
+    background-color: #d1fae5;
+    box-shadow: inset 0 0 0 2px #10b981;
+  }
+}
+
+
+

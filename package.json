@@ -1,0 +1,111 @@
+{
+  "name": "saned-clinic",
+  "private": true,
+  "version": "1.0.0",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "fix:rollup": "tsx scripts/fix-rollup-path.ts",
+    "prebuild": "npm run fix:rollup",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "start": "node server.ts",
+    "clean": "node -e \"const fs=require('fs');['dist','release'].forEach(d=>fs.rmSync(d,{recursive:true,force:true}))\"",
+    "lint": "tsc --noEmit",
+    "electron:start": "npm run build && electron .",
+    "electron:build": "npm run build && electron-builder --win nsis",
+    "cap:sync": "cap sync android",
+    "cap:build": "npm run build && cap sync android"
+  },
+  "build": {
+    "appId": "com.saned.clinic",
+    "productName": "Saned Clinic",
+    "copyright": "Copyright © 2026",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "extracted_clinical_data.json",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Saned Clinic"
+    }
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.5.3",
+    "@fullcalendar/core": "6.1.20",
+    "@fullcalendar/daygrid": "^6.1.20",
+    "@fullcalendar/interaction": "^6.1.20",
+    "@fullcalendar/list": "^6.1.20",
+    "@fullcalendar/react": "^6.1.20",
+    "@fullcalendar/timegrid": "^6.1.20",
+    "better-sqlite3": "^12.8.0",
+    "cors": "^2.8.6",
+    "d3-array": "^3.2.4",
+    "d3-scale": "^4.0.2",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "firebase": "^12.14.0",
+    "googleapis": "^171.4.0",
+    "html2canvas": "^1.4.1",
+    "ics": "^3.11.0",
+    "jimp": "^1.6.1",
+    "jsmodbus": "^4.0.10",
+    "jspdf": "^4.2.1",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.43.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-is": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "recharts": "^3.8.1",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3",
+    "vite": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/cli": "^8.5.3",
+    "@tailwindcss/vite": "^4.1.14",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "autoprefixer": "^10.4.21",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.12",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-win32-x64-msvc": "^4.64.1",
+    "lightningcss-win32-x64-msvc": "^1.32.0",
+    "@tailwindcss/oxide-win32-x64-msvc": "^4.3.3"
+  }
+}

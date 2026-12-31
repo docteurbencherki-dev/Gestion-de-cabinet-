@@ -1,0 +1,110 @@
+name: Build Web Server Bundle (.ZIP)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Web Server Bundle (.zip)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Frontend and Backend Server
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/server.cjs
+
+      - name: Package Web Server Bundle (.zip)
+        run: |
+          rm -rf web-bundle Saned-Clinic-Web-Server.zip
+          mkdir -p web-bundle
+          cp -R dist web-bundle/dist
+          cp package.json web-bundle/package.json
+          if [ -f package-lock.json ]; then cp package-lock.json web-bundle/package-lock.json; fi
+          if [ -f extracted_clinical_data.json ]; then cp extracted_clinical_data.json web-bundle/extracted_clinical_data.json; fi
+          if [ -f .env.example ]; then cp .env.example web-bundle/.env.example; fi
+
+          cat <<'EOF' > web-bundle/start-web.sh
+          #!/usr/bin/env bash
+          set -e
+          export NODE_ENV=production
+          export APP_PORT="${APP_PORT:-${PORT:-3000}}"
+          if [ ! -d node_modules ]; then
+            echo "Installation des dependances serveur..."
+            npm install --omit=dev --legacy-peer-deps
+          fi
+          echo "Demarrage de Saned Clinic sur le port $APP_PORT..."
+          node dist/server.cjs
+          EOF
+          chmod +x web-bundle/start-web.sh
+
+          cat <<'EOF' > web-bundle/start-web.bat
+          @echo off
+          set NODE_ENV=production
+          if "%APP_PORT%"=="" set APP_PORT=3000
+          if not exist node_modules (
+            echo Installation des dependances serveur...
+            call npm install --omit=dev --legacy-peer-deps
+          )
+          echo Demarrage de Saned Clinic sur le port %APP_PORT%...
+          node dist\server.cjs
+          EOF
+
+          cat <<'EOF' > web-bundle/README-DEPLOY.txt
+          SANED CLINIC - SERVEUR WEB (NODE.JS + SQLITE)
+          =============================================
+
+          Prerequis : Node.js 20 ou 22 installe sur le serveur.
+
+          Demarrage rapide (Linux / macOS / VPS) :
+            chmod +x start-web.sh
+            ./start-web.sh
+
+          Demarrage rapide (Windows Server / PC) :
+            Double-cliquez sur start-web.bat
+
+          Demarrage manuel :
+            npm install --omit=dev --legacy-peer-deps
+            NODE_ENV=production APP_PORT=3000 node dist/server.cjs
+
+          L'application web sera accessible sur http://localhost:3000 (ou http://IP_DU_SERVEUR:3000).
+          EOF
+
+          cd web-bundle
+          zip -r ../Saned-Clinic-Web-Server.zip .
+          cd ..
+          ls -lh Saned-Clinic-Web-Server.zip
+
+      - name: Upload Web Server Bundle (.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saned-Clinic-Web-Server
+          path: Saned-Clinic-Web-Server.zip
+          if-no-files-found: error
+
+      - name: Publish Direct Download to GitHub Releases
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.0-web Saned-Clinic-Web-Server.zip \
+            --title "Saned Clinic Web Server v1.0.0 (.zip)" \
+            --notes "Hors-ligne et serveur Web complet (Interface React + Serveur Express + SQLite) pret a etre deploye sur un serveur Node.js ou VPS." \
+            --clobber || gh release upload v1.0.0-web Saned-Clinic-Web-Server.zip --clobber || echo "Release upload skipped"
