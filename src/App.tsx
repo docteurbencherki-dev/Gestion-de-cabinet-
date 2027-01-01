@@ -11204,13 +11204,11 @@ export default function App() {
     setSearchQuery("");
     setShowDoctorHeaderSuggestions(false);
     
-    // Scroll to the expander
-    setTimeout(() => {
-      const expander = document.querySelector('[data-doctor-expander]');
-      if (expander) {
-        expander.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 100);
+    // Scroll to the expander immediately
+    const expander = document.querySelector('[data-doctor-expander]');
+    if (expander) {
+      expander.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
   };
 
   const triggerOpenWaitingRoomWithGlow = (pid: string | number, targetDoctor?: string | null) => {
@@ -14940,14 +14938,7 @@ export default function App() {
                 {/* Doctor Add Patient Expander */}
                 {doctorDashboardTab === 'main' && isDoctorExpanderOpen && (
               <div className="order-2 w-full mt-6 sm:mt-8 mb-8" data-doctor-expander>
-                <AnimatePresence>
-                  <motion.div
-                    initial={{ height: 0, opacity: 0, y: -20 }}
-                    animate={{ height: "auto", opacity: 1, y: 0 }}
-                    exit={{ height: 0, opacity: 0, y: -20 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden w-full max-h-[88vh] sm:max-h-[85vh] flex flex-col"
-                  >
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden w-full max-h-[88vh] sm:max-h-[85vh] flex flex-col">
                     <div className="px-5 py-3.5 bg-emerald-600 text-white flex items-center justify-between shrink-0 sticky top-0 z-20 border-b border-emerald-700/30" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-white/15 rounded-xl border border-white/20 flex items-center justify-center">
@@ -15029,8 +15020,7 @@ export default function App() {
                         role="doctor"
                       />
                     </div>
-                  </motion.div>
-                </AnimatePresence>
+                </div>
               </div>
             )}
 

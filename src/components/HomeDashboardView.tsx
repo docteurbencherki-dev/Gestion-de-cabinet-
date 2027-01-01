@@ -312,9 +312,33 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           data-testid="home-secondary-row"
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5 items-stretch"
         >
-          <div className="flex min-w-0 h-full">
-            <ClinicBlocNoteCard variant="tile" />
-          </div>
+          {onOpenConsommables && (
+            <button
+              type="button"
+              onClick={onOpenConsommables}
+              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f8fdff] to-[#e6fafe] hover:to-[#d3f6fc] text-slate-900 border border-white border-b-[5px] border-b-[#67e8f9] px-4 py-4 min-h-[146px] sm:min-h-[158px] flex flex-col items-center justify-center text-center gap-2.5 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(8,145,178,0.26),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            >
+              <div className="w-[74px] h-[68px] sm:w-[82px] sm:h-[74px] flex items-center justify-center shrink-0">
+                <img
+                  src={homeConsumablesIcon}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain scale-[1.06] group-hover:scale-[1.14] transition-transform duration-300"
+                />
+              </div>
+              <div className="min-w-0 max-w-full">
+                <p className="text-[15px] font-extrabold leading-tight text-slate-900 inline-flex items-center justify-center gap-1.5">
+                  <span className="truncate">{ui.home.consumables}</span>
+                  <ArrowRight
+                    size={14}
+                    className="shrink-0 text-slate-400 group-hover:text-[#0e7490] group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                    aria-hidden="true"
+                  />
+                </p>
+              </div>
+            </button>
+          )}
 
           {onOpenCharges && (
             <button
@@ -344,27 +368,32 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             </button>
           )}
 
-          {onOpenConsommables && (
+          <div className="flex min-w-0 h-full">
+            <ClinicBlocNoteCard variant="tile" />
+          </div>
+
+          {onOpenSettings && (
             <button
               type="button"
-              onClick={onOpenConsommables}
-              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f8fdff] to-[#e6fafe] hover:to-[#d3f6fc] text-slate-900 border border-white border-b-[5px] border-b-[#67e8f9] px-4 py-4 min-h-[146px] sm:min-h-[158px] flex flex-col items-center justify-center text-center gap-2.5 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(8,145,178,0.26),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              onClick={onOpenSettings}
+              title={ui.home.settings}
+              aria-label={ui.home.settings}
+              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f8fafc] to-[#e9eef4] hover:to-[#dde5ee] text-slate-800 border border-white border-b-[5px] border-b-[#94a3b8] px-4 py-4 min-h-[146px] sm:min-h-[158px] flex flex-col items-center justify-center text-center gap-2.5 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(51,65,85,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/70"
             >
               <div className="w-[74px] h-[68px] sm:w-[82px] sm:h-[74px] flex items-center justify-center shrink-0">
-                <img
-                  src={homeConsumablesIcon}
-                  alt=""
+                <Settings
+                  size={54}
+                  strokeWidth={1.7}
+                  className="text-slate-600 group-hover:text-slate-800 transition-transform duration-500 group-hover:rotate-45 drop-shadow-[0_6px_10px_rgba(51,65,85,0.22)]"
                   aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain scale-[1.06] group-hover:scale-[1.14] transition-transform duration-300"
                 />
               </div>
               <div className="min-w-0 max-w-full">
-                <p className="text-[15px] font-extrabold leading-tight text-slate-900 inline-flex items-center justify-center gap-1.5">
-                  <span className="truncate">{ui.home.consumables}</span>
+                <p className="text-[15px] font-extrabold leading-tight text-slate-700 group-hover:text-slate-900 inline-flex items-center justify-center gap-1.5">
+                  <span className="truncate">{ui.home.settings}</span>
                   <ArrowRight
                     size={14}
-                    className="shrink-0 text-slate-400 group-hover:text-[#0e7490] group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                    className="shrink-0 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
                     aria-hidden="true"
                   />
                 </p>
@@ -417,35 +446,6 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                         ? 'text-white/80'
                         : 'text-[#0e7490]/60 group-hover:text-[#0e7490]'
                     }`}
-                    aria-hidden="true"
-                  />
-                </p>
-              </div>
-            </button>
-          )}
-
-          {onOpenSettings && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              title={ui.home.settings}
-              aria-label={ui.home.settings}
-              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f8fafc] to-[#e9eef4] hover:to-[#dde5ee] text-slate-800 border border-white border-b-[5px] border-b-[#94a3b8] px-4 py-4 min-h-[146px] sm:min-h-[158px] flex flex-col items-center justify-center text-center gap-2.5 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(51,65,85,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/70"
-            >
-              <div className="w-[74px] h-[68px] sm:w-[82px] sm:h-[74px] flex items-center justify-center shrink-0">
-                <Settings
-                  size={54}
-                  strokeWidth={1.7}
-                  className="text-slate-600 group-hover:text-slate-800 transition-transform duration-500 group-hover:rotate-45 drop-shadow-[0_6px_10px_rgba(51,65,85,0.22)]"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="min-w-0 max-w-full">
-                <p className="text-[15px] font-extrabold leading-tight text-slate-700 group-hover:text-slate-900 inline-flex items-center justify-center gap-1.5">
-                  <span className="truncate">{ui.home.settings}</span>
-                  <ArrowRight
-                    size={14}
-                    className="shrink-0 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
                     aria-hidden="true"
                   />
                 </p>

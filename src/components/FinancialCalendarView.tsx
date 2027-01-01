@@ -41,6 +41,10 @@ import {
   getMonthlyClinicCharges,
 } from '../lib/clinicCharges';
 import { getTranslation } from '../lib/translations';
+import {
+  computeYearlyVisibleNetTotal,
+  shouldShowMonthlyNetAmount,
+} from '../lib/statsNetVisibility';
 
 export type DisplayMetric = 'revenue' | 'total_patients' | 'new_patients' | 'consumables';
 export type MetricFilterMode = 'recette' | 'malades' | 'nouveaux';
@@ -1483,35 +1487,23 @@ export const FinancialCalendarView: React.FC<FinancialCalendarViewProps> = ({
 
             <div className="w-full p-2.5 sm:p-4 pb-6">
               {(() => {
-                const totalYearNet =
-                  yearlyMonthsData.totalYearRevenue -
-                  yearlyMonthsData.totalYearConsumables -
-                  yearlyMonthsData.totalYearCharges;
+                const { total: totalYearNet, hasAnyActiveMonth: hasAnyNetMonth } =
+                  computeYearlyVisibleNetTotal(yearlyMonthsData.months);
 
                 const rows: Array<{
                   key: string;
                   label: string;
-                  icon: React.ReactNode;
+                  icon?: React.ReactNode;
                   totalText: string;
                   totalClass: string;
                   rowClass?: string;
                   labelClass?: string;
+                  cellClass?: string;
+                  currentMonthCellClass?: string;
+                  totalCellClass?: string;
                   renderValue: (m: typeof yearlyMonthsData.months[number], netAmount: number) => React.ReactNode;
                   getCellTitle?: (m: typeof yearlyMonthsData.months[number], netAmount: number) => string;
                 }> = [
-                  {
-                    key: 'revenue',
-                    label: `${ui.statistics.revenue} (${currency})`,
-                    icon: <DollarSign size={14} className="text-emerald-600 shrink-0" />,
-                    totalText: formatCompactAmount(yearlyMonthsData.totalYearRevenue),
-                    totalClass: yearlyMonthsData.totalYearRevenue > 0 ? 'text-emerald-700' : 'text-slate-400',
-                    renderValue: (m) => (
-                      <span className={m.revenue > 0 ? 'text-emerald-600 font-bold' : 'text-slate-300 font-medium'}>
-                        {formatCompactAmount(m.revenue)}
-                      </span>
-                    ),
-                    getCellTitle: (m) => `${m.name} : ${formatCompactAmount(m.revenue)} ${currency}`,
-                  },
                   {
                     key: 'patients',
                     label: ui.statistics.patientsCount,
@@ -1565,28 +1557,64 @@ export const FinancialCalendarView: React.FC<FinancialCalendarViewProps> = ({
                     getCellTitle: (m) => `${m.name} — ${ui.statistics.charges} : ${formatCompactAmount(m.chargesTotal)} ${currency}`,
                   },
                   {
-                    key: 'net',
-                    label: `${ui.statistics.netAmount} (${currency})`,
-                    icon: <TrendingUp size={14} className="text-indigo-600 shrink-0" />,
-                    totalText: formatCompactAmount(totalYearNet),
-                    totalClass: totalYearNet > 0 ? 'text-indigo-700' : totalYearNet < 0 ? 'text-rose-600' : 'text-slate-400',
-                    rowClass: 'bg-slate-50/70',
-                    labelClass: 'bg-slate-50 font-bold text-slate-800',
-                    renderValue: (_m, netAmount) => (
-                      <span
-                        className={
-                          netAmount > 0
-                            ? 'text-indigo-700 font-extrabold'
-                            : netAmount < 0
-                            ? 'text-rose-600 font-extrabold'
-                            : 'text-slate-300 font-medium'
-                        }
-                      >
-                        {formatCompactAmount(netAmount)}
+                    key: 'revenue',
+                    label: `${ui.statistics.revenue} (${currency})`,
+                    totalText: formatCompactAmount(yearlyMonthsData.totalYearRevenue),
+                    totalClass: yearlyMonthsData.totalYearRevenue > 0 ? 'text-emerald-900 font-black' : 'text-emerald-800/65 font-bold',
+                    rowClass: 'bg-emerald-50/95 hover:bg-emerald-100/80',
+                    labelClass: `${isRtl ? 'bg-gradient-to-l shadow-[inset_-4px_0_0_#059669,-6px_0_12px_-6px_rgba(15,42,60,0.12)]' : 'bg-gradient-to-r shadow-[inset_4px_0_0_#059669,6px_0_12px_-6px_rgba(15,42,60,0.12)]'} from-emerald-100 to-emerald-50 font-extrabold text-emerald-950 border-t-2 border-t-emerald-400/90 border-b border-b-emerald-200`,
+                    cellClass: 'border-t-2 border-t-emerald-400/90 border-e-emerald-200/90',
+                    currentMonthCellClass: 'bg-emerald-100/85',
+                    totalCellClass: 'bg-gradient-to-b from-emerald-100 to-emerald-200/80 border-t-2 border-t-emerald-400/90',
+                    renderValue: (m) => (
+                      <span className={m.revenue > 0 ? 'text-emerald-800 font-extrabold' : 'text-emerald-700/55 font-semibold'}>
+                        {formatCompactAmount(m.revenue)}
                       </span>
                     ),
+                    getCellTitle: (m) => `${m.name} : ${formatCompactAmount(m.revenue)} ${currency}`,
+                  },
+                  {
+                    key: 'net',
+                    label: `${ui.statistics.netAmount} (${currency})`,
+                    totalText: hasAnyNetMonth ? formatCompactAmount(totalYearNet) : '—',
+                    totalClass: !hasAnyNetMonth
+                      ? 'text-indigo-700/45 font-bold'
+                      : totalYearNet > 0
+                      ? 'text-indigo-950 font-black'
+                      : totalYearNet < 0
+                      ? 'text-rose-700 font-black'
+                      : 'text-indigo-800/65 font-bold',
+                    rowClass: 'bg-indigo-50/95 hover:bg-indigo-100/80',
+                    labelClass: `${isRtl ? 'bg-gradient-to-l shadow-[inset_-4px_0_0_#4338ca,-6px_0_12px_-6px_rgba(15,42,60,0.12)]' : 'bg-gradient-to-r shadow-[inset_4px_0_0_#4338ca,6px_0_12px_-6px_rgba(15,42,60,0.12)]'} from-indigo-100 to-indigo-50 font-black text-indigo-950 border-t-2 border-t-indigo-400/90`,
+                    cellClass: 'border-t-2 border-t-indigo-400/90 border-e-indigo-200/90',
+                    currentMonthCellClass: 'bg-indigo-100/90',
+                    totalCellClass: 'bg-gradient-to-b from-indigo-100 to-indigo-200/85 border-t-2 border-t-indigo-400/90',
+                    renderValue: (m, netAmount) => {
+                      if (!shouldShowMonthlyNetAmount(m)) {
+                        return (
+                          <span className="text-indigo-300 font-semibold select-none" aria-label="—">
+                            —
+                          </span>
+                        );
+                      }
+                      return (
+                        <span
+                          className={
+                            netAmount > 0
+                              ? 'text-indigo-800 font-black'
+                              : netAmount < 0
+                              ? 'text-rose-700 font-black'
+                              : 'text-indigo-700/55 font-semibold'
+                          }
+                        >
+                          {formatCompactAmount(netAmount)}
+                        </span>
+                      );
+                    },
                     getCellTitle: (m, netAmount) =>
-                      m.consumablesTotal > 0 || m.chargesTotal > 0
+                      !shouldShowMonthlyNetAmount(m)
+                        ? `${m.name} — ${ui.statistics.netAmount} : —`
+                        : m.consumablesTotal > 0 || m.chargesTotal > 0
                         ? `${m.name} — ${ui.statistics.netAmount} : ${formatCompactAmount(netAmount)} ${currency} (${ui.statistics.consumables} : ${formatCompactAmount(m.consumablesTotal)} ${currency} • ${ui.statistics.charges} : ${formatCompactAmount(m.chargesTotal)} ${currency})`
                         : `${m.name} — ${ui.statistics.netAmount} : ${formatCompactAmount(netAmount)} ${currency}`,
                   },
@@ -1657,22 +1685,27 @@ export const FinancialCalendarView: React.FC<FinancialCalendarViewProps> = ({
                         <tbody className="divide-y divide-slate-300">
                           {rows.map((row, rowIdx) => {
                             const isLastRow = rowIdx === rows.length - 1;
+                            const isHighlightedRow = row.key === 'revenue' || row.key === 'net';
                             const rowBottomBorder = isLastRow ? '' : 'border-b border-slate-300';
                             return (
-                            <tr key={row.key} className={`${row.rowClass || 'bg-white/90'} hover:bg-sky-50/45 transition-colors`}>
+                            <tr
+                              key={row.key}
+                              data-testid={`stats-row-${row.key}`}
+                              className={`${row.rowClass || 'bg-white/90 hover:bg-sky-50/45'} transition-colors`}
+                            >
                               <th
                                 scope="row"
-                                className={`sticky z-10 px-3.5 py-3.5 border-slate-300 whitespace-nowrap ${rowBottomBorder} ${
+                                className={`sticky z-10 px-3.5 ${isHighlightedRow ? 'py-4' : 'py-3.5'} border-slate-300 whitespace-nowrap ${rowBottomBorder} ${
                                   isRtl
-                                    ? 'right-0 text-right border-l-2 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.1)]'
-                                    : 'left-0 text-left border-r-2 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.1)]'
+                                    ? 'right-0 text-right border-l-2'
+                                    : 'left-0 text-left border-r-2'
                                 } ${
                                   row.labelClass ||
-                                  `${isRtl ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-white to-[#f6f9fc] font-bold text-slate-700`
+                                  `${isRtl ? 'bg-gradient-to-l shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.1)]' : 'bg-gradient-to-r shadow-[6px_0_12px_-6px_rgba(15,42,60,0.1)]'} from-white to-[#f6f9fc] font-bold text-slate-700`
                                 }`}
                               >
                                 <div className="flex items-center gap-2">
-                                  {row.icon}
+                                  {row.icon && row.icon}
                                   <span>{row.label}</span>
                                 </div>
                               </th>
@@ -1685,9 +1718,9 @@ export const FinancialCalendarView: React.FC<FinancialCalendarViewProps> = ({
                                     key={m.monthIndex}
                                     title={row.getCellTitle?.(m, netAmount)}
                                     dir="ltr"
-                                    className={`px-2 py-3.5 ${isRtl ? 'text-left' : 'text-right'} font-mono tabular-nums whitespace-nowrap transition-colors border-e border-slate-300 ${rowBottomBorder} ${
+                                    className={`px-2 ${isHighlightedRow ? 'py-4' : 'py-3.5'} ${isRtl ? 'text-left' : 'text-right'} font-mono tabular-nums whitespace-nowrap transition-colors border-e border-slate-300 ${rowBottomBorder} ${row.cellClass || ''} ${
                                       isCurrentCalendarMonth
-                                        ? `${isSelectedMonth ? 'bg-cyan-100/70' : isLastRow ? 'bg-cyan-100/50' : 'bg-cyan-50/55'}`
+                                        ? row.currentMonthCellClass || `${isSelectedMonth ? 'bg-cyan-100/70' : isLastRow ? 'bg-cyan-100/50' : 'bg-cyan-50/55'}`
                                         : isSelectedMonth
                                         ? 'bg-sky-50/75'
                                         : ''
@@ -1699,7 +1732,9 @@ export const FinancialCalendarView: React.FC<FinancialCalendarViewProps> = ({
                               })}
                               <td
                                 dir="ltr"
-                                className={`sticky z-10 px-3 py-3.5 font-mono tabular-nums font-black whitespace-nowrap bg-gradient-to-b from-[#f1f6fa] to-[#e4edf4] border-slate-300 ${rowBottomBorder} ${
+                                className={`sticky z-10 px-3 ${isHighlightedRow ? 'py-4' : 'py-3.5'} font-mono tabular-nums font-black whitespace-nowrap border-slate-300 ${rowBottomBorder} ${
+                                  row.totalCellClass || 'bg-gradient-to-b from-[#f1f6fa] to-[#e4edf4]'
+                                } ${
                                   isRtl
                                     ? 'left-0 text-left border-r-2 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.12)]'
                                     : 'right-0 text-right border-l-2 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.12)]'

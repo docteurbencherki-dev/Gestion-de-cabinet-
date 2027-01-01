@@ -81,7 +81,11 @@ import {
   resolveOdontogramToothClickAction,
   shouldExcludeTreatmentFromToothDetails,
 } from "../../lib/implantOdontogramHelper";
-import { formatResteCellText } from "../../lib/resteColumnHelper";
+import {
+  computeLiveInlineReste,
+  formatResteCellText,
+  parseInlineAmountDraft,
+} from "../../lib/resteColumnHelper";
 import {
   canSelectToothInMultiMode,
   formatMultiToothCountLabel,
@@ -3391,6 +3395,48 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
       : Math.max(rawPriceSum, toothCreditSummary.totalPrice);
     const totalPaidSum = toothCreditSummary.totalPaid;
     const totalRest = toothCreditSummary.totalCredit;
+
+    const inlinePriceCellKey = `${embedded ? "emb" : "main"}:${toothNum}`;
+    const isEditingGroupPrice =
+      !readOnly &&
+      Boolean(onUpdateTreatment) &&
+      editingTotalPriceKey === inlinePriceCellKey;
+    const isEditingAnyPaidInGroup =
+      !readOnly &&
+      Boolean(onUpdateTreatment) &&
+      editingPaidTxId !== null &&
+      toothTreatmentsList.some((item) => String(item.id) === editingPaidTxId);
+
+    const livePreviewSummary = isEditingAnyPaidInGroup
+      ? getPatientCreditSummary(
+          toothTreatmentsList.map((item) => {
+            if (String(item.id) !== editingPaidTxId) return item;
+            const draftPaid = parseInlineAmountDraft(editingPaidDraft);
+            const itemIsVers = isVersementTreatment(item);
+            return {
+              ...item,
+              paid: draftPaid,
+              ...(itemIsVers ? { price: draftPaid } : {}),
+            };
+          })
+        )
+      : null;
+
+    const displayedTotalPriceSum = isEditingGroupPrice
+      ? parseInlineAmountDraft(editingTotalPriceDraft)
+      : totalPriceSum;
+    const displayedPaidSum = livePreviewSummary
+      ? livePreviewSummary.totalPaid
+      : totalPaidSum;
+    const displayedRest = computeLiveInlineReste({
+      savedRest: totalRest,
+      savedPaidSum: totalPaidSum,
+      isEditingTotalPrice: isEditingGroupPrice,
+      totalPriceDraft: editingTotalPriceDraft,
+      isEditingAnyPaid: isEditingAnyPaidInGroup,
+      previewCredit: livePreviewSummary?.totalCredit,
+    });
+
     const hasOnlyFreeClinicalRows =
       totalPriceSum === 0 &&
       computedRows.some((r) => !r.isVers && Boolean(r.t.isFree)) &&
@@ -4246,14 +4292,14 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
                             : "bg-slate-50/60"
                           : ""
                       } ${
-                        totalRest > 0
+                        displayedRest > 0
                           ? isUnfinishedSoin
                             ? "text-fuchsia-500/85"
                             : "text-red-600 font-black"
                           : "text-slate-400"
                       }`}
                     >
-                      {formatResteCellText(totalRest, currency, {
+                      {formatResteCellText(displayedRest, currency, {
                         isVersement: computedRows.every((r) => r.isVers),
                       })}
                     </td>
@@ -4361,9 +4407,51 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
       : Math.max(rawPriceSum, toothCreditSummary.totalPrice);
     const totalPaidSum = toothCreditSummary.totalPaid;
     const totalRest = toothCreditSummary.totalCredit;
+
+    const inlinePriceCellKey = `${embedded ? "emb" : "main"}:${toothNum}`;
+    const isEditingGroupPrice =
+      !readOnly &&
+      Boolean(onUpdateTreatment) &&
+      editingTotalPriceKey === inlinePriceCellKey;
+    const isEditingAnyPaidInGroup =
+      !readOnly &&
+      Boolean(onUpdateTreatment) &&
+      editingPaidTxId !== null &&
+      toothTreatmentsList.some((item) => String(item.id) === editingPaidTxId);
+
+    const livePreviewSummary = isEditingAnyPaidInGroup
+      ? getPatientCreditSummary(
+          toothTreatmentsList.map((item) => {
+            if (String(item.id) !== editingPaidTxId) return item;
+            const draftPaid = parseInlineAmountDraft(editingPaidDraft);
+            const itemIsVers = isVersementTreatment(item);
+            return {
+              ...item,
+              paid: draftPaid,
+              ...(itemIsVers ? { price: draftPaid } : {}),
+            };
+          })
+        )
+      : null;
+
+    const displayedTotalPriceSum = isEditingGroupPrice
+      ? parseInlineAmountDraft(editingTotalPriceDraft)
+      : totalPriceSum;
+    const displayedPaidSum = livePreviewSummary
+      ? livePreviewSummary.totalPaid
+      : totalPaidSum;
+    const displayedRest = computeLiveInlineReste({
+      savedRest: totalRest,
+      savedPaidSum: totalPaidSum,
+      isEditingTotalPrice: isEditingGroupPrice,
+      totalPriceDraft: editingTotalPriceDraft,
+      isEditingAnyPaid: isEditingAnyPaidInGroup,
+      previewCredit: livePreviewSummary?.totalCredit,
+    });
+
     const shouldShowMobileTotal =
       toothTreatmentsList.length > 1 ||
-      totalRest > 0 ||
+      displayedRest > 0 ||
       totalPriceSum !== rawPriceSum;
 
     const showDesktopActionBar = readOnly ? hasSoin : Boolean(onAddActForTooth || hasSoin);
@@ -4507,7 +4595,7 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
               Total
             </span>
             <span className="text-[11.5px] font-mono font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
-              {totalPriceSum.toLocaleString("fr-FR")} {currency}
+              {displayedTotalPriceSum.toLocaleString("fr-FR")} {currency}
             </span>
           </div>
 
@@ -4516,7 +4604,7 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
               Payé
             </span>
             <span className="text-[11.5px] font-mono font-extrabold text-emerald-700 tabular-nums whitespace-nowrap">
-              {totalPaidSum.toLocaleString("fr-FR")} {currency}
+              {displayedPaidSum.toLocaleString("fr-FR")} {currency}
             </span>
           </div>
 
@@ -4526,14 +4614,14 @@ export const PatientOdontogramView: React.FC<PatientOdontogramViewProps> = ({
             </span>
             <span
               className={`text-[11.5px] font-mono font-extrabold tabular-nums whitespace-nowrap ${
-                totalRest > 0
+                displayedRest > 0
                   ? isUnfinishedSoin
                     ? "text-fuchsia-600"
                     : "text-red-600"
                   : "text-slate-500"
               }`}
             >
-              {formatResteCellText(totalRest, currency)}
+              {formatResteCellText(displayedRest, currency)}
             </span>
           </div>
         </div>

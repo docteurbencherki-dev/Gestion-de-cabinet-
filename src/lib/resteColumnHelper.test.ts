@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ALWAYS_SHOW_RESTE_COLUMN,
+  computeLiveInlineReste,
   formatResteCellText,
   getSpecialtyTableColumnCount,
+  parseInlineAmountDraft,
 } from "./resteColumnHelper";
 
 test("Reste column is always enabled unconditionally", () => {
@@ -26,3 +28,58 @@ test("formatResteCellText renders em-dash for zero-remaining versement rows", ()
   assert.equal(formatResteCellText(0, "DA", { isVersement: true }), "—");
   assert.equal(formatResteCellText(200, "DA", { isVersement: true }), "200 DA");
 });
+
+test("parseInlineAmountDraft strips non-digits and handles empty values", () => {
+  assert.equal(parseInlineAmountDraft(""), 0);
+  assert.equal(parseInlineAmountDraft("2 000 DA"), 2000);
+  assert.equal(parseInlineAmountDraft("00500"), 500);
+  assert.equal(parseInlineAmountDraft("abc"), 0);
+});
+
+test("computeLiveInlineReste updates live while typing paid or total without pressing Enter", () => {
+  assert.equal(
+    computeLiveInlineReste({
+      savedRest: 0,
+      savedPaidSum: 10000,
+      isEditingTotalPrice: false,
+      totalPriceDraft: "",
+      isEditingAnyPaid: false,
+    }),
+    0
+  );
+
+  assert.equal(
+    computeLiveInlineReste({
+      savedRest: 0,
+      savedPaidSum: 10000,
+      isEditingTotalPrice: false,
+      totalPriceDraft: "",
+      isEditingAnyPaid: true,
+      previewCredit: 8000,
+    }),
+    8000
+  );
+
+  assert.equal(
+    computeLiveInlineReste({
+      savedRest: 0,
+      savedPaidSum: 10000,
+      isEditingTotalPrice: true,
+      totalPriceDraft: "12500",
+      isEditingAnyPaid: false,
+    }),
+    2500
+  );
+
+  assert.equal(
+    computeLiveInlineReste({
+      savedRest: 0,
+      savedPaidSum: 10000,
+      isEditingTotalPrice: true,
+      totalPriceDraft: "4000",
+      isEditingAnyPaid: false,
+    }),
+    0
+  );
+});
+

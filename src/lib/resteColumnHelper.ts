@@ -16,3 +16,30 @@ export function formatResteCellText(
   }
   return `${safeRest.toLocaleString("fr-FR")} ${currency}`;
 }
+
+export function parseInlineAmountDraft(draft: string): number {
+  const cleanDigits = String(draft ?? "").replace(/[^\d]/g, "");
+  if (cleanDigits === "") return 0;
+  const parsed = parseInt(cleanDigits, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+export function computeLiveInlineReste(params: {
+  savedRest: number;
+  savedPaidSum: number;
+  isEditingTotalPrice: boolean;
+  totalPriceDraft: string;
+  isEditingAnyPaid: boolean;
+  previewCredit?: number;
+}): number {
+  if (params.isEditingAnyPaid && typeof params.previewCredit === "number") {
+    return Math.max(0, Number.isFinite(params.previewCredit) ? params.previewCredit : 0);
+  }
+  if (params.isEditingTotalPrice) {
+    const draftTotal = parseInlineAmountDraft(params.totalPriceDraft);
+    const paidSum = Number.isFinite(params.savedPaidSum) ? params.savedPaidSum : 0;
+    return Math.max(0, draftTotal - paidSum);
+  }
+  return Math.max(0, Number.isFinite(params.savedRest) ? params.savedRest : 0);
+}
+
