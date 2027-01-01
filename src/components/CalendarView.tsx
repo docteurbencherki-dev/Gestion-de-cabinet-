@@ -2190,8 +2190,10 @@ const CalendarView: React.FC<CalendarViewProps> = ({
       return null;
     }
 
-    const rawShort = arg.date.toLocaleDateString(dateLocale, { weekday: 'short' });
-    const weekdayShort = lang === 'ar' ? rawShort : (rawShort.toUpperCase().endsWith('.') ? rawShort.toUpperCase() : rawShort.toUpperCase() + '.');
+    const rawLong = arg.date.toLocaleDateString(dateLocale, { weekday: 'long' });
+    const weekdayLong = lang === 'ar'
+      ? rawLong
+      : rawLong.charAt(0).toUpperCase() + rawLong.slice(1);
     const dayNumber = arg.date.getDate();
     return (
       <div
@@ -2203,7 +2205,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
         <span className={`text-[11px] sm:text-[12px] font-medium tracking-normal leading-none whitespace-nowrap transition-colors cursor-default select-none pointer-events-none ${
           isToday ? 'text-[#1a73e8] font-semibold' : isPast ? 'text-slate-400' : 'text-[#70757a]'
         }`}>
-          {weekdayShort}
+          {weekdayLong}
         </span>
         <button
           type="button"
@@ -2218,7 +2220,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
               ? 'text-slate-400 line-through decoration-slate-400/90 decoration-[1.5px] hover:bg-slate-300/60 w-8 h-8 sm:w-9 sm:h-9 font-normal'
               : 'text-[#3c4043] hover:bg-[#f1f3f4] active:bg-[#e8eaed] w-8 h-8 sm:w-9 sm:h-9 font-normal'
           }`}
-          title={lang === 'ar' ? `عرض ${weekdayShort} ${dayNumber}` : (lang === 'en' ? `Show ${weekdayShort} ${dayNumber}` : `Afficher le ${weekdayShort} ${dayNumber}`)}
+          title={lang === 'ar' ? `عرض ${weekdayLong} ${dayNumber}` : (lang === 'en' ? `Show ${weekdayLong} ${dayNumber}` : `Afficher le ${weekdayLong} ${dayNumber}`)}
         >
           {dayNumber}
         </button>
@@ -2888,10 +2890,10 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                         const temporalState = getAgendaDayTemporalState(dayDate);
                         const isToday = temporalState === 'today';
                         const isPast = temporalState === 'past';
-                        const rawShort = dayDate.toLocaleDateString(dateLocale, { weekday: 'short' });
-                        const weekdayShort = lang === 'ar'
-                          ? rawShort
-                          : (rawShort.toUpperCase().endsWith('.') ? rawShort.toUpperCase() : rawShort.toUpperCase() + '.');
+                        const rawLong = dayDate.toLocaleDateString(dateLocale, { weekday: 'long' });
+                        const weekdayLong = lang === 'ar'
+                          ? rawLong
+                          : rawLong.charAt(0).toUpperCase() + rawLong.slice(1);
                         const dayNumber = dayDate.getDate();
 
                         return (
@@ -2900,7 +2902,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                             data-testid={`scinde-week-hdr-${dateStr}`}
                             data-temporal={temporalState}
                             dir="ltr"
-                            className={`relative flex flex-row items-center justify-center gap-1.5 sm:gap-2 pt-2 pb-3 sm:pt-2 sm:pb-3.5 px-7 sm:px-8 border-r border-[#1f51b5] last:border-r-0 group ${getAgendaWeekHeaderBgClass(temporalState)}${idx === 5 ? ' rounded-[1px]' : ''}`}
+                            className={`relative flex flex-row items-center justify-center gap-1.5 sm:gap-2 pt-2 pb-3 sm:pt-2 sm:pb-3.5 pl-2 pr-8 sm:pr-9 border-r border-[#1f51b5] last:border-r-0 group ${getAgendaWeekHeaderBgClass(temporalState)}${idx === 5 ? ' rounded-[1px]' : ''}`}
                           >
                             <span
                               data-testid="scinde-week-hdr-day"
@@ -2912,7 +2914,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                   : 'text-[#70757a]'
                               }`}
                             >
-                              {weekdayShort}
+                              {weekdayLong}
                             </span>
                             <button
                               type="button"
@@ -2925,7 +2927,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                   ? 'text-slate-400 line-through decoration-slate-400/90 decoration-[1.5px] hover:bg-slate-300/60 w-8 h-8 sm:w-9 sm:h-9 font-normal'
                                   : 'text-[#3c4043] hover:bg-[#f1f3f4] active:bg-[#e8eaed] w-8 h-8 sm:w-9 sm:h-9 font-normal'
                               }`}
-                              title={isPast ? `Jour passé — ${weekdayShort} ${dayNumber}` : `Afficher le ${weekdayShort} ${dayNumber}`}
+                              title={isPast ? `Jour passé — ${weekdayLong} ${dayNumber}` : `Afficher le ${weekdayLong} ${dayNumber}`}
                             >
                               {dayNumber}
                             </button>
@@ -2940,7 +2942,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                             <button
                               type="button"
                               data-testid={`scinde-week-hdr-add-${dateStr}`}
-                              aria-label={isPast ? `Ajouter un RDV (jour passé) le ${weekdayShort} ${dayNumber}` : `Ajouter un RDV le ${weekdayShort} ${dayNumber}`}
+                              aria-label={isPast ? `Ajouter un RDV (jour passé) le ${weekdayLong} ${dayNumber}` : `Ajouter un RDV le ${weekdayLong} ${dayNumber}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (movingApp) {
@@ -2982,15 +2984,13 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                               if (movingApp) {
                                 const targetTime = movingApp.time && !isUnspecified(movingApp.time) ? movingApp.time : 'Journée';
                                 setConfirmMove({ app: movingApp, date: dateStr, time: targetTime });
-                              } else {
-                                handleQuickBook(dateStr, 'Journée');
                               }
                             }}
                             onContextMenu={(e) => {
                               e.preventDefault();
                               setSlotContextMenu({ x: e.clientX, y: e.clientY, date: dateStr });
                             }}
-                            className={`h-full min-h-0 border-r border-[#1f51b5] last:border-r-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-1.5 px-0 flex flex-col gap-1.5 transition-colors cursor-pointer group/col ${getAgendaWeekColumnBgClass(
+                            className={`h-full min-h-0 border-r border-[#1f51b5] last:border-r-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-1.5 px-0 flex flex-col gap-1.5 transition-colors ${movingApp ? 'cursor-pointer' : 'cursor-default'} group/col ${getAgendaWeekColumnBgClass(
                               temporalState,
                               dayHoliday,
                               Boolean(movingApp)
@@ -3221,17 +3221,13 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                               onClick={() => {
                                 if (movingApp) {
                                   setConfirmMove({ app: movingApp, date: dateStr, time: col.period });
-                                } else {
-                                  handleQuickBook(dateStr, col.period);
                                 }
                               }}
                               onContextMenu={(e) => {
                                 e.preventDefault();
                                 setSlotContextMenu({ x: e.clientX, y: e.clientY, date: dateStr, time: col.period });
                               }}
-                              className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-2 px-0 flex flex-col gap-2 transition-colors cursor-pointer group/daycol ${
-                                movingApp ? 'hover:bg-emerald-50/70' : 'hover:bg-slate-50/60'
-                              }`}
+                              className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-2 px-0 flex flex-col gap-2 transition-colors ${movingApp ? 'cursor-pointer hover:bg-emerald-50/70' : 'cursor-default'} group/daycol`}
                             >
                               {col.items.map((app, idx) => {
                                 const isConfirmed = app.status === 'confirmed';
@@ -3391,22 +3387,20 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                   <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                     Aucun rendez-vous
                                   </p>
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-white text-[#1a73e8] border-blue-200 opacity-0 group-hover/daycol:opacity-100 transition-opacity shadow-2xs">
-                                    <Plus size={12} strokeWidth={3} />
-                                    <span>{movingApp ? 'Déplacer ici' : 'Ajouter'}</span>
-                                  </span>
+                                  {movingApp && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-300 opacity-0 group-hover/daycol:opacity-100 transition-opacity shadow-2xs">
+                                      <Plus size={12} strokeWidth={3} />
+                                      <span>Déplacer ici</span>
+                                    </span>
+                                  )}
                                 </div>
                               )}
 
-                              {col.items.length > 0 && (
+                              {col.items.length > 0 && movingApp && (
                                 <div className="flex-1 min-h-[48px] flex items-center justify-center opacity-0 group-hover/daycol:opacity-100 transition-opacity pointer-events-none">
-                                  <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold border shadow-2xs ${
-                                    movingApp
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                      : 'bg-white/95 text-[#1a73e8] border-blue-200'
-                                  }`}>
+                                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold border shadow-2xs bg-emerald-50 text-emerald-700 border-emerald-300">
                                     <Plus size={12} strokeWidth={3} />
-                                    <span>{movingApp ? 'Déplacer ici' : 'Ajouter un RDV'}</span>
+                                    <span>Déplacer ici</span>
                                   </span>
                                 </div>
                               )}

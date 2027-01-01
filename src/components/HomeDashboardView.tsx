@@ -159,7 +159,7 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Zone droite : icônes audio + Date et heure (fixe, non cliquable) */}
+        {/* Zone droite : icônes audio + Nombre de patients + Date et heure */}
         <div className="flex items-stretch gap-3 sm:gap-3.5 shrink-0 justify-end">
           {audioControlsSlot && (
             <div
@@ -169,6 +169,27 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               {audioControlsSlot}
             </div>
           )}
+
+          {/* Nombre total de patients à gauche de l'horloge (texte direct sans cadre) */}
+          <button
+            type="button"
+            dir="ltr"
+            data-testid="home-total-patients-button"
+            onClick={onOpenAllPatients}
+            title={ui.home.viewAllPatients}
+            aria-label={`${formatCount(totalPatients)} ${totalPatients === 1 ? 'patient' : 'patients'}`}
+            className="group self-center shrink-0 inline-flex items-baseline justify-center gap-3 px-4 py-2 bg-transparent border-0 shadow-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]/40 rounded-2xl transition-all hover:opacity-90"
+          >
+            <span
+              data-testid="home-total-patients-count"
+              className="font-mono tabular-nums font-extrabold text-5xl sm:text-6xl text-[#123044] group-hover:text-[#0e7490] tracking-tight leading-none transition-colors [text-shadow:0_2px_0_rgba(255,255,255,0.85),0_6px_14px_rgba(15,42,60,0.14)]"
+            >
+              {formatCount(totalPatients)}
+            </span>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#0e7490] group-hover:text-[#0c5d73] leading-none transition-colors">
+              {totalPatients === 1 ? 'patient' : 'patients'}
+            </span>
+          </button>
 
           {/* Horloge et date en temps réel (affichage fixe, non cliquable) */}
           <div
@@ -453,28 +474,6 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             </button>
           )}
         </div>
-      </div>
-
-      {/* Nombre total de patients centré en bas sans cadre ni statistiques H/F */}
-      <div className="shrink-0 flex items-center justify-center pt-2 pb-1">
-        <button
-          type="button"
-          dir="ltr"
-          onClick={onOpenAllPatients}
-          title={ui.home.viewAllPatients}
-          aria-label={`${formatCount(totalPatients)} ${totalPatients === 1 ? 'patient' : 'patients'}`}
-          className="group inline-flex items-baseline justify-center gap-3 px-6 py-2 bg-transparent border-0 shadow-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]/40 rounded-2xl transition-all hover:opacity-90"
-        >
-          <span
-            data-testid="home-total-patients-count"
-            className="font-mono tabular-nums font-extrabold text-5xl sm:text-6xl text-[#123044] group-hover:text-[#0e7490] tracking-tight leading-none transition-colors [text-shadow:0_2px_0_rgba(255,255,255,0.85),0_6px_14px_rgba(15,42,60,0.14)]"
-          >
-            {formatCount(totalPatients)}
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-[#0e7490] group-hover:text-[#0c5d73] leading-none transition-colors">
-            {totalPatients === 1 ? 'patient' : 'patients'}
-          </span>
-        </button>
       </div>
       </section>
     </>

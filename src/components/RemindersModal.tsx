@@ -601,7 +601,7 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                 ) : (
                   <>
                     {/* Vue mobile empilée (sans débordement horizontal) */}
-                    <ul className="md:hidden divide-y divide-slate-200/90" role="list">
+                    <ul className="md:hidden divide-y divide-slate-200/90 border-b border-slate-200/90" role="list">
                       {activeMonth.items.map((item) => {
                         const statusInfo = formatRemainingLabel(item, nowMs, rt);
                         const isDone = item.status === "done" || statusInfo.tone === "done";
@@ -722,7 +722,7 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                           </tr>
                         </thead>
 
-                        <tbody className="divide-y divide-slate-200/90">
+                        <tbody>
                           {activeMonth.items.map((item) => {
                             const statusInfo = formatRemainingLabel(item, nowMs, rt);
                             const isDone = item.status === "done" || statusInfo.tone === "done";
@@ -752,10 +752,10 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                               >
                                 <th
                                   scope="row"
-                                  className={`sticky z-10 px-3 py-2.5 border-slate-300 whitespace-nowrap ${
+                                  className={`sticky z-10 px-3 py-2.5 border-b border-slate-200/90 whitespace-nowrap ${
                                     isRtl
-                                      ? "right-0 text-right border-l-2 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.1)] bg-gradient-to-l"
-                                      : "left-0 text-left border-r-2 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.1)] bg-gradient-to-r"
+                                      ? "right-0 text-right border-l-2 border-l-slate-300 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.1)] bg-gradient-to-l"
+                                      : "left-0 text-left border-r-2 border-r-slate-300 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.1)] bg-gradient-to-r"
                                   } from-white to-[#f6f9fc] font-bold text-slate-700`}
                                 >
                                   <div className="flex flex-col gap-0.5 tabular-nums">
@@ -769,7 +769,7 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                                   </div>
                                 </th>
 
-                                <td className="px-3 py-2.5 align-middle border-e border-black/10">
+                                <td className="px-3 py-2.5 align-middle border-b border-slate-200/90 border-e border-e-black/10">
                                   <div className="min-w-0 space-y-0.5 text-start">
                                     <p
                                       dir="auto"
@@ -790,7 +790,7 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                                   </div>
                                 </td>
 
-                                <td className="px-3 py-2.5 text-center align-middle whitespace-nowrap">
+                                <td className="px-3 py-2.5 text-center align-middle whitespace-nowrap border-b border-slate-200/90">
                                   <span
                                     className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-[11px] font-bold select-none ${statusColorClass}`}
                                   >
@@ -798,10 +798,10 @@ export const RemindersModal: React.FC<RemindersModalProps> = ({
                                   </span>
                                 </td>
 
-                                <td className={`sticky z-10 px-3 py-2.5 text-center whitespace-nowrap border-slate-300 bg-gradient-to-b from-[#f1f6fa] to-[#e4edf4] ${
+                                <td className={`sticky z-10 px-3 py-2.5 text-center whitespace-nowrap border-b border-slate-200/90 bg-gradient-to-b from-[#f1f6fa] to-[#e4edf4] ${
                                   isRtl
-                                    ? "left-0 border-r-2 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.12)]"
-                                    : "right-0 border-l-2 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.12)]"
+                                    ? "left-0 border-r-2 border-r-slate-300 shadow-[6px_0_12px_-6px_rgba(15,42,60,0.12)]"
+                                    : "right-0 border-l-2 border-l-slate-300 shadow-[-6px_0_12px_-6px_rgba(15,42,60,0.12)]"
                                 }`}>
                                   <div className="inline-flex items-center justify-center gap-1">
                                     <button
