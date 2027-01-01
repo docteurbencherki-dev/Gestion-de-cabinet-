@@ -242,6 +242,40 @@ body::-webkit-scrollbar,
   border-radius: 4px !important;
 }
 
+.fc-dayGridMonth-view td.fc-daygrid-day.is-past-month-day,
+.main-calendar-wrapper.classic-scheduler td.fc-daygrid-day.is-past-month-day {
+  background-color: #f4f6f8 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #f4f6f8,
+    #f4f6f8 6px,
+    #e8edf3 6px,
+    #e8edf3 12px
+  ) !important;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day.is-past-month-day:hover,
+.main-calendar-wrapper.classic-scheduler td.fc-daygrid-day.is-past-month-day:hover {
+  background-color: #eef1f5 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #eef1f5,
+    #eef1f5 6px,
+    #e1e7ee 6px,
+    #e1e7ee 12px
+  ) !important;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day.fc-day-other.is-past-month-day .fc-daygrid-day-top,
+.main-calendar-wrapper td.fc-daygrid-day.fc-day-other.is-past-month-day .fc-daygrid-day-top {
+  opacity: 0.9 !important;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day.is-today-month-day,
+.main-calendar-wrapper.classic-scheduler td.fc-daygrid-day.is-today-month-day {
+  background-color: rgba(239, 246, 255, 0.85) !important;
+}
+
 .fc-dayGridMonth-view .fc-daygrid-day-frame,
 .main-calendar-wrapper .fc-daygrid-day-frame {
   cursor: pointer !important;

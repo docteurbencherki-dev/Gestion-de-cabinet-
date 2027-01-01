@@ -40,12 +40,18 @@ import {
   
   GripHorizontal,
   Sun,
-  Moon
+  Moon,
+  FolderOpen
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { Appointment, Patient } from '../types';
 import { useSettings, APP_THEME_PALETTES, normalizeAppColorTheme, getOdfThemePalette, getConfiguredMotifOptions, getConfiguredMotifSpecialties, resolveMotifSpecialtyAndColor, getReadableContrastText, normalizeMotifText } from '../context/SettingsContext';
 import { softenAgendaColor } from '../lib/agendaColorHelpers';
+import {
+  getAgendaDayTemporalState,
+  getAgendaWeekColumnBgClass,
+  getAgendaWeekHeaderBgClass,
+} from '../lib/agendaDayTemporal';
 import { useAuth } from '../context/AuthContext';
 import { DOCTOR_COLOR_THEMES, getVisibleDoctorOptions, matchesDoctorFilter, normalizeDoctorName, toLocalISO } from '../logic';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -1047,7 +1053,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     return configs[idx % configs.length];
   };
 
-  const handleContextAction = (action: 'cancel' | 'move' | 'confirm' | 'delete' | 'edit', providedApp?: Appointment) => {
+  const handleContextAction = (action: 'open_dossier' | 'cancel' | 'move' | 'confirm' | 'delete' | 'edit', providedApp?: Appointment) => {
     const app = providedApp || contextMenu?.app;
     if (!app) return;
     const app_id = app.id || (app as any).id;
@@ -1059,6 +1065,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 
     // Small delay to ensure state updates and modal cleanup
     setTimeout(() => {
+      if (action === 'open_dossier') {
+        if (onSelectPatient && app.patientId) {
+          onSelectPatient(app.patientId);
+        }
+        return;
+      }
       if (action === 'cancel') {
         const title = t.cancelApp;
         const confirmMsg = t.cancelAppConfirm.replace('{name}', app.patientName || (app as any).full_name || '');
@@ -1302,16 +1314,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 
     info.el.addEventListener('contextmenu', (e: MouseEvent) => {
       e.preventDefault();
-      e.stopPropagation(); // Stop propagation to prevent slot context menu
-      const app = info.event.extendedProps as Appointment;
-      
-      setTimeout(() => {
-        setContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          app: { ...app, id: app.id || info.event.id }
-        });
-      }, 0);
+      e.stopPropagation();
     });
   };
 
@@ -2165,7 +2168,9 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const renderDayHeaderContent = (arg: any) => {
-    const isToday = arg.date.toDateString() === new Date().toDateString();
+    const temporalState = getAgendaDayTemporalState(arg.date);
+    const isToday = temporalState === 'today';
+    const isPast = temporalState === 'past';
     
     if (arg.view.type === 'dayGridMonth' || arg.view.type.includes('dayGridMonth')) {
       const rawLong = arg.date.toLocaleDateString(dateLocale, { weekday: 'long' });
@@ -2191,10 +2196,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     return (
       <div
         dir="ltr"
-        className="flex flex-row items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-1 select-none min-h-[48px] sm:min-h-[52px] w-full cursor-default pointer-events-none"
+        className={`relative flex flex-row items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-1 select-none min-h-[48px] sm:min-h-[52px] w-full cursor-default pointer-events-none ${
+          isPast ? 'bg-slate-200/80' : isToday ? 'bg-blue-50/80 border-b-2 border-b-[#1a73e8]' : ''
+        }`}
       >
         <span className={`text-[11px] sm:text-[12px] font-medium tracking-normal leading-none whitespace-nowrap transition-colors cursor-default select-none pointer-events-none ${
-          isToday ? 'text-[#1a73e8] font-semibold' : 'text-[#70757a]'
+          isToday ? 'text-[#1a73e8] font-semibold' : isPast ? 'text-slate-400' : 'text-[#70757a]'
         }`}>
           {weekdayShort}
         </span>
@@ -2207,12 +2214,19 @@ const CalendarView: React.FC<CalendarViewProps> = ({
           className={`pointer-events-auto shrink-0 flex items-center justify-center rounded-full text-[15px] sm:text-[18px] transition-colors duration-150 leading-none cursor-pointer focus:outline-none ${
             isToday 
               ? 'bg-[#1a73e8] text-white hover:bg-[#1557b0] w-8 h-8 sm:w-9 sm:h-9 font-medium shadow-sm' 
+              : isPast
+              ? 'text-slate-400 line-through decoration-slate-400/90 decoration-[1.5px] hover:bg-slate-300/60 w-8 h-8 sm:w-9 sm:h-9 font-normal'
               : 'text-[#3c4043] hover:bg-[#f1f3f4] active:bg-[#e8eaed] w-8 h-8 sm:w-9 sm:h-9 font-normal'
           }`}
           title={lang === 'ar' ? `عرض ${weekdayShort} ${dayNumber}` : (lang === 'en' ? `Show ${weekdayShort} ${dayNumber}` : `Afficher le ${weekdayShort} ${dayNumber}`)}
         >
           {dayNumber}
         </button>
+        {isPast && (
+          <span className="absolute bottom-0.5 inset-x-0 text-center text-[9px] font-bold uppercase tracking-wider text-slate-500/80 leading-none pointer-events-none">
+            Passé
+          </span>
+        )}
       </div>
     );
   };
@@ -2220,9 +2234,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   const renderDayCellContent = (arg: any) => {
     if (arg.view.type.includes('dayGridMonth')) {
       const dateStr = (arg.date && !isNaN(arg.date.getTime())) ? toLocalISO(arg.date) : '';
+      const temporalState = getAgendaDayTemporalState(arg.date);
+      const isPast = temporalState === 'past';
       const dayApps = visibleAppointments.filter(app => app.date === dateStr && app.status !== 'cancelled');
       const count = dayApps.length;
-      const isToday = arg.isToday;
+      const isToday = arg.isToday || temporalState === 'today';
       const isOther = arg.isOther;
       const isSelected = selectedDate && dateStr === toLocalISO(selectedDate);
       const rawText = arg.dayNumberText || '';
@@ -2231,10 +2247,15 @@ const CalendarView: React.FC<CalendarViewProps> = ({
       return (
         <div
           dir="ltr"
+          data-temporal={temporalState}
           className={`w-full flex flex-col items-stretch justify-start select-none pointer-events-none pt-0 pb-1 px-0.5 relative ${
-            isOther ? 'opacity-30' : ''
+            isOther ? (isPast ? 'opacity-75' : 'opacity-40') : ''
           }`}
-          title={`Double-clic pour ouvrir le ${dayNumber}`}
+          title={
+            isPast
+              ? `Jour passé — Double-clic pour ouvrir le ${dayNumber}`
+              : `Double-clic pour ouvrir le ${dayNumber}`
+          }
         >
           {/* Signe + au survol ou bouton + quand le jour est sélectionné */}
           {isSelected ? (
@@ -2244,8 +2265,20 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                 e.stopPropagation();
                 handleQuickBook(dateStr, 'Journée');
               }}
-              className="pointer-events-auto absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-[#1a73e8] text-white flex items-center justify-center shadow-sm hover:bg-[#1557b0] hover:scale-110 transition-all cursor-pointer"
-              title={lang === 'ar' ? 'إضافة موعد' : (lang === 'en' ? 'Add appointment' : 'Ajouter un RDV')}
+              className={`pointer-events-auto absolute top-0.5 right-0.5 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-sm hover:scale-110 transition-all cursor-pointer ${
+                isPast
+                  ? 'bg-slate-500 hover:bg-slate-600'
+                  : 'bg-[#1a73e8] hover:bg-[#1557b0]'
+              }`}
+              title={
+                isPast
+                  ? 'Ajouter un RDV (jour passé)'
+                  : lang === 'ar'
+                  ? 'إضافة موعد'
+                  : lang === 'en'
+                  ? 'Add appointment'
+                  : 'Ajouter un RDV'
+              }
             >
               <Plus size={13} strokeWidth={3} />
             </button>
@@ -2256,31 +2289,62 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                 e.stopPropagation();
                 handleQuickBook(dateStr, 'Journée');
               }}
-              className="month-day-hover-plus pointer-events-auto absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-white/95 border border-blue-300 text-[#1a73e8] flex items-center justify-center shadow-2xs opacity-0 transition-all duration-150 hover:bg-[#1a73e8] hover:text-white hover:border-[#1a73e8] cursor-pointer"
-              title={lang === 'ar' ? 'إضافة موعد' : (lang === 'en' ? 'Add appointment' : 'Ajouter un RDV')}
+              className={`month-day-hover-plus pointer-events-auto absolute top-0.5 right-0.5 w-6 h-6 rounded-full border flex items-center justify-center shadow-2xs opacity-0 transition-all duration-150 cursor-pointer ${
+                isPast
+                  ? 'bg-white/90 border-slate-300 text-slate-500 hover:bg-slate-600 hover:text-white hover:border-slate-600'
+                  : 'bg-white/95 border-blue-300 text-[#1a73e8] hover:bg-[#1a73e8] hover:text-white hover:border-[#1a73e8]'
+              }`}
+              title={
+                isPast
+                  ? 'Ajouter un RDV (jour passé)'
+                  : lang === 'ar'
+                  ? 'إضافة موعد'
+                  : lang === 'en'
+                  ? 'Add appointment'
+                  : 'Ajouter un RDV'
+              }
             >
               <Plus size={12} strokeWidth={3} />
             </button>
           )}
 
           {/* Numéro du jour en haut à gauche dans la boîte */}
-          <div className="flex items-start justify-start w-full pr-7">
+          <div className="flex items-center justify-start gap-1.5 w-full pr-7">
             <span className={`inline-flex items-center justify-center text-[13px] sm:text-[14px] rounded-full transition-all duration-150 ${
               isToday 
                 ? 'w-7 h-7 sm:w-8 sm:h-8 bg-[#1a73e8] text-white font-bold shadow-md' 
                 : isSelected
-                ? 'w-7 h-7 sm:w-8 sm:h-8 bg-blue-100 text-[#1a73e8] font-bold border border-blue-300'
+                ? isPast
+                  ? 'w-7 h-7 sm:w-8 sm:h-8 bg-slate-200 text-slate-600 font-bold border border-slate-400 line-through decoration-slate-500/80'
+                  : 'w-7 h-7 sm:w-8 sm:h-8 bg-blue-100 text-[#1a73e8] font-bold border border-blue-300'
+                : isPast
+                ? 'min-w-[22px] h-6 sm:h-7 px-1 text-slate-500/85 font-medium line-through decoration-slate-400 decoration-[1.5px]'
                 : 'min-w-[22px] h-6 sm:h-7 px-1 text-slate-700 font-semibold'
             }`}>
               {dayNumber}
             </span>
+            {isPast && (
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500/80 leading-none">
+                Passé
+              </span>
+            )}
           </div>
 
           {/* Nombre de rendez-vous */}
           {count > 0 && (
             <div className="mt-1.5 w-full flex items-center justify-center px-1">
-              <span className="inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1a73e8] border border-blue-200 text-[11px] sm:text-[12px] font-bold tracking-tight shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1a73e8] shrink-0" />
+              <span
+                className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] sm:text-[12px] font-bold tracking-tight shadow-2xs ${
+                  isPast
+                    ? 'bg-slate-200/85 text-slate-600 border-slate-300/90'
+                    : 'bg-blue-50 text-[#1a73e8] border-blue-200'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    isPast ? 'bg-slate-400' : 'bg-[#1a73e8]'
+                  }`}
+                />
                 <span className="truncate">{count} {count > 1 ? 'rendez-vous' : 'rendez-vous'}</span>
               </span>
             </div>
@@ -2560,13 +2624,21 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   }, [updateAxisHeader]);
 
   const handleFullCalendarEventClick = useCallback((info: any) => {
+    info.jsEvent?.preventDefault?.();
+    info.jsEvent?.stopPropagation?.();
+    if (movingAppRef.current) return;
     const app = info.event.extendedProps as Appointment;
-    if (onSelectPatient && app.patientId) {
-      setTimeout(() => {
-        onSelectPatient(app.patientId!);
-      }, 0);
-    }
-  }, [onSelectPatient]);
+    const rect = info.el?.getBoundingClientRect?.();
+    const x = info.jsEvent?.clientX ?? rect?.left ?? 0;
+    const y = info.jsEvent?.clientY ?? rect?.bottom ?? 0;
+    setTimeout(() => {
+      setContextMenu({
+        x,
+        y,
+        app: { ...app, id: app.id || info.event.id }
+      });
+    }, 0);
+  }, []);
 
   useEffect(() => {
     if (selectedDate && !isNaN(selectedDate.getTime())) {
@@ -2813,24 +2885,31 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                     <div className="grid grid-cols-7 border-b border-[#dadce0] bg-white shrink-0">
                       {scindeWeekDays.map((dayDate, idx) => {
                         const dateStr = toLocalISO(dayDate);
-                        const isToday = dayDate.toDateString() === new Date().toDateString();
+                        const temporalState = getAgendaDayTemporalState(dayDate);
+                        const isToday = temporalState === 'today';
+                        const isPast = temporalState === 'past';
                         const rawShort = dayDate.toLocaleDateString(dateLocale, { weekday: 'short' });
                         const weekdayShort = lang === 'ar'
                           ? rawShort
                           : (rawShort.toUpperCase().endsWith('.') ? rawShort.toUpperCase() : rawShort.toUpperCase() + '.');
                         const dayNumber = dayDate.getDate();
-                        const dayHoliday = holidays[dayDate.getDay()];
 
                         return (
                           <div
                             key={`scinde-hdr-${dateStr}`}
+                            data-testid={`scinde-week-hdr-${dateStr}`}
+                            data-temporal={temporalState}
                             dir="ltr"
-                            className={`relative flex flex-row items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-1 border-r border-[#1f51b5] last:border-r-0 group bg-[#ede8e8]${idx === 5 ? ' rounded-[1px]' : ''}`}
+                            className={`relative flex flex-row items-center justify-center gap-1.5 sm:gap-2 pt-2 pb-3 sm:pt-2 sm:pb-3.5 px-7 sm:px-8 border-r border-[#1f51b5] last:border-r-0 group ${getAgendaWeekHeaderBgClass(temporalState)}${idx === 5 ? ' rounded-[1px]' : ''}`}
                           >
                             <span
                               data-testid="scinde-week-hdr-day"
                               className={`text-[11px] sm:text-[12px] font-medium tracking-normal leading-none whitespace-nowrap ${
-                                isToday ? 'text-[#1a73e8] font-semibold' : 'text-[#70757a]'
+                                isToday
+                                  ? 'text-[#1a73e8] font-semibold'
+                                  : isPast
+                                  ? 'text-slate-400'
+                                  : 'text-[#70757a]'
                               }`}
                             >
                               {weekdayShort}
@@ -2842,14 +2921,26 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                               className={`shrink-0 flex items-center justify-center rounded-full text-[15px] sm:text-[18px] transition-colors duration-150 leading-none cursor-pointer focus:outline-none ${
                                 isToday
                                   ? 'bg-[#1a73e8] text-white hover:bg-[#1557b0] w-8 h-8 sm:w-9 sm:h-9 font-medium shadow-sm'
+                                  : isPast
+                                  ? 'text-slate-400 line-through decoration-slate-400/90 decoration-[1.5px] hover:bg-slate-300/60 w-8 h-8 sm:w-9 sm:h-9 font-normal'
                                   : 'text-[#3c4043] hover:bg-[#f1f3f4] active:bg-[#e8eaed] w-8 h-8 sm:w-9 sm:h-9 font-normal'
                               }`}
-                              title={`Afficher le ${weekdayShort} ${dayNumber}`}
+                              title={isPast ? `Jour passé — ${weekdayShort} ${dayNumber}` : `Afficher le ${weekdayShort} ${dayNumber}`}
                             >
                               {dayNumber}
                             </button>
+                            {isPast && (
+                              <span
+                                data-testid="scinde-week-hdr-past-label"
+                                className="absolute bottom-1 inset-x-0 text-center text-[9px] font-bold uppercase tracking-wider text-slate-500/85 leading-none pointer-events-none"
+                              >
+                                Passé
+                              </span>
+                            )}
                             <button
                               type="button"
+                              data-testid={`scinde-week-hdr-add-${dateStr}`}
+                              aria-label={isPast ? `Ajouter un RDV (jour passé) le ${weekdayShort} ${dayNumber}` : `Ajouter un RDV le ${weekdayShort} ${dayNumber}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (movingApp) {
@@ -2859,8 +2950,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                   handleQuickBook(dateStr, 'Journée');
                                 }
                               }}
-                              className="absolute top-1/2 -translate-y-1/2 right-1.5 sm:right-2 w-6 h-6 rounded-full bg-white border border-slate-200 text-[#1a73e8] hover:bg-[#1a73e8] hover:text-white hover:border-[#1a73e8] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-2xs cursor-pointer"
-                              title="Ajouter un RDV"
+                              className={`absolute top-1/2 -translate-y-1/2 right-1.5 sm:right-2 w-6 h-6 rounded-full border flex items-center justify-center transition-all shadow-2xs cursor-pointer ${
+                                isPast
+                                  ? 'bg-white/90 border-slate-300 text-slate-500 hover:bg-slate-600 hover:text-white hover:border-slate-600'
+                                  : 'bg-white border-slate-200 text-[#1a73e8] hover:bg-[#1a73e8] hover:text-white hover:border-[#1a73e8]'
+                              }`}
+                              title={isPast ? 'Ajouter un RDV (jour passé)' : 'Ajouter un RDV'}
                             >
                               <Plus size={13} strokeWidth={3} />
                             </button>
@@ -2873,12 +2968,16 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                     <div className="grid grid-cols-7 flex-1 min-h-0 overflow-hidden">
                       {scindeWeekDays.map((dayDate) => {
                         const dateStr = toLocalISO(dayDate);
+                        const temporalState = getAgendaDayTemporalState(dayDate);
+                        const isPast = temporalState === 'past';
                         const dayApps = getScindeDayAppointments(dateStr);
                         const dayHoliday = holidays[dayDate.getDay()];
 
                         return (
                           <div
                             key={`scinde-col-${dateStr}`}
+                            data-testid={`scinde-week-col-${dateStr}`}
+                            data-temporal={temporalState}
                             onClick={() => {
                               if (movingApp) {
                                 const targetTime = movingApp.time && !isUnspecified(movingApp.time) ? movingApp.time : 'Journée';
@@ -2891,15 +2990,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                               e.preventDefault();
                               setSlotContextMenu({ x: e.clientX, y: e.clientY, date: dateStr });
                             }}
-                            className={`h-full min-h-0 border-r border-[#1f51b5] last:border-r-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-1.5 px-0 flex flex-col gap-1.5 transition-colors cursor-pointer group/col ${
-                              movingApp
-                                ? 'hover:bg-emerald-50/70'
-                                : dayHoliday === 'full'
-                                ? 'bg-slate-50/90 hover:bg-blue-50/30'
-                                : dayHoliday === 'half'
-                                ? 'bg-slate-50/40 hover:bg-blue-50/30'
-                                : 'bg-white hover:bg-blue-50/25'
-                            }`}
+                            className={`h-full min-h-0 border-r border-[#1f51b5] last:border-r-0 overflow-y-auto overflow-x-hidden custom-scrollbar py-1.5 px-0 flex flex-col gap-1.5 transition-colors cursor-pointer group/col ${getAgendaWeekColumnBgClass(
+                              temporalState,
+                              dayHoliday,
+                              Boolean(movingApp)
+                            )}`}
                           >
                             {dayApps.map((app, idx) => {
                               const isConfirmed = app.status === 'confirmed';
@@ -2925,18 +3020,15 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                       setConfirmMove({ app: movingApp, date: dateStr, time: targetTime });
                                       return;
                                     }
-                                    if (onSelectPatient && app.patientId) {
-                                      onSelectPatient(app.patientId);
-                                    }
-                                  }}
-                                  onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
                                     setContextMenu({
                                       x: e.clientX,
                                       y: e.clientY,
                                       app
                                     });
+                                  }}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
                                   }}
                                   style={
                                     !isCancelled && softMotif
@@ -2952,6 +3044,10 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                   }
                                   dir="ltr"
                                   className={`relative overflow-hidden w-full pl-2.5 pr-2 pt-0 pb-1.5 rounded-md border border-l-[4px] transition-all shadow-2xs hover:brightness-[0.97] cursor-pointer select-none shrink-0 ${
+                                    isPast
+                                      ? 'opacity-55 saturate-[0.45] hover:opacity-100 hover:saturate-100'
+                                      : ''
+                                  } ${
                                     isCancelled
                                       ? 'bg-rose-50 text-rose-800 border-rose-200 border-l-rose-400 opacity-70 line-through'
                                       : softMotif
@@ -3033,16 +3129,14 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                               );
                             })}
 
-                            <div className="flex-1 min-h-[40px] flex items-center justify-center opacity-0 group-hover/col:opacity-100 transition-opacity pointer-events-none">
-                              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-2xs ${
-                                movingApp
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                  : 'bg-white/95 text-[#1a73e8] border-blue-200'
-                              }`}>
-                                <Plus size={12} strokeWidth={3} />
-                                <span>{movingApp ? 'Déplacer ici' : 'Ajouter'}</span>
-                              </span>
-                            </div>
+                            {movingApp && (
+                              <div className="flex-1 min-h-[40px] flex items-center justify-center opacity-0 group-hover/col:opacity-100 transition-opacity pointer-events-none">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-2xs bg-emerald-50 text-emerald-700 border-emerald-300">
+                                  <Plus size={12} strokeWidth={3} />
+                                  <span>Déplacer ici</span>
+                                </span>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -3162,18 +3256,15 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                                         setConfirmMove({ app: movingApp, date: dateStr, time: col.period });
                                         return;
                                       }
-                                      if (onSelectPatient && app.patientId) {
-                                        onSelectPatient(app.patientId);
-                                      }
-                                    }}
-                                    onContextMenu={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
                                       setContextMenu({
                                         x: e.clientX,
                                         y: e.clientY,
                                         app
                                       });
+                                    }}
+                                    onContextMenu={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
                                     }}
                                     style={
                                       !isCancelled && softMotif
@@ -3376,6 +3467,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                 if (holidays[day] === 'half') classes.push('holiday-half');
                 if (currentView === 'dayGridMonth' || currentView.includes('dayGridMonth')) {
                   const dateStr = (arg.date && !isNaN(arg.date.getTime())) ? toLocalISO(arg.date) : '';
+                  const temporalState = getAgendaDayTemporalState(arg.date);
+                  if (temporalState === 'past') {
+                    classes.push('is-past-month-day');
+                  } else if (temporalState === 'today') {
+                    classes.push('is-today-month-day');
+                  }
                   if (selectedDate && dateStr === toLocalISO(selectedDate)) {
                     classes.push('is-selected-month-day');
                   }
@@ -5888,10 +5985,10 @@ const CalendarView: React.FC<CalendarViewProps> = ({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               dir={lang === 'ar' ? 'rtl' : 'ltr'}
-              className="fixed z-[1001] bg-white rounded-2xl shadow-2xl border border-slate-100 p-2 min-w-[200px] overflow-hidden"
+              className="fixed z-[1001] bg-white rounded-2xl shadow-2xl border border-slate-100 p-2 min-w-[220px] overflow-hidden"
               style={{ 
-                top: Math.min(contextMenu.y || 0, window.innerHeight - 280), 
-                left: Math.max(16, Math.min(contextMenu.x || 0, window.innerWidth - 220)),
+                top: Math.max(16, Math.min(contextMenu.y || 0, window.innerHeight - 360)), 
+                left: Math.max(16, Math.min(contextMenu.x || 0, window.innerWidth - 240)),
                 right: undefined
               }}
             >
@@ -5903,6 +6000,22 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                   {contextMenu.app.patientName}
                 </p>
               </div>
+              {onSelectPatient && contextMenu.app.patientId && (
+                <>
+                  <button
+                    key="action-open-dossier"
+                    type="button"
+                    onClick={() => handleContextAction('open_dossier')}
+                    className="w-full h-11 flex items-center gap-3 px-3 hover:bg-teal-50 text-teal-700 rounded-xl transition-all font-bold text-sm text-start cursor-pointer"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
+                      <FolderOpen size={16} />
+                    </div>
+                    <span>Ouvrir le dossier</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                </>
+              )}
               <button
                 key="action-edit"
                 onClick={() => handleContextAction('edit')}

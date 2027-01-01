@@ -4,6 +4,7 @@ import {
   Calendar,
   Settings,
   Stethoscope,
+  Users,
 } from 'lucide-react';
 import type { Appointment, Patient } from '../types';
 import ClassicDeskPhoneIcon from './ui/ClassicDeskPhoneIcon';
@@ -93,10 +94,22 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     return (Array.isArray(patients) ? patients : []).filter(Boolean).length;
   }, [patients]);
 
-  const agendaSummaryText = useMemo(() => {
-    const summary = getHomeAgendaSummary(appointments, now);
-    return formatHomeAgendaSummaryFr(summary);
-  }, [appointments, now]);
+  const agendaSummary = useMemo(
+    () => getHomeAgendaSummary(appointments, now),
+    [appointments, now]
+  );
+
+  const agendaSummaryText = useMemo(
+    () => formatHomeAgendaSummaryFr(agendaSummary),
+    [agendaSummary]
+  );
+
+  const waitingSummaryText = useMemo(() => {
+    if (waitingCount <= 0) return 'Aucun patient en attente';
+    return `${formatCount(waitingCount)} ${
+      waitingCount === 1 ? 'patient en attente' : 'patients en attente'
+    }`;
+  }, [waitingCount]);
 
   const hoursMinutes = useMemo(() => {
     const hh = String(now.getHours()).padStart(2, '0');
@@ -183,26 +196,26 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Grille centrale : Ligne 1 (Grande Agenda + Bloc note + Statistiques) & Ligne 2 (5 raccourcis équilibrés) */}
+      {/* Grille centrale : Ligne 1 (Grande Salle d'attente + Agenda + Statistiques) & Ligne 2 (5 raccourcis équilibrés) */}
       <div className="flex flex-col gap-5 sm:gap-6 my-auto shrink-0">
-        {/* Ligne 1 : grande carte Agenda à gauche, puis Bloc note, puis Statistiques à droite */}
+        {/* Ligne 1 : grande carte Salle d'attente à gauche, puis Agenda, puis Statistiques à droite */}
         <div
           data-testid="home-primary-row"
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-stretch"
         >
-          {onOpenAgenda && (
+          {onOpenWaitingRoom && (
             <button
               type="button"
-              data-testid="home-agenda-card"
-              onClick={onOpenAgenda}
-              title="Agenda"
-              aria-label={`Agenda : ${agendaSummaryText}`}
-              className="group relative sm:col-span-2 lg:col-span-2 min-w-0 rounded-3xl bg-gradient-to-br from-white via-[#f3f8ff] to-[#dceaff] hover:to-[#cfe1fd] text-slate-900 border border-white border-b-[5px] border-b-[#93c5fd] px-6 sm:px-8 py-5 sm:py-6 min-h-[188px] sm:min-h-[208px] flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 text-center sm:text-left transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_18px_32px_-12px_rgba(37,99,235,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+              data-testid="home-waiting-room-card"
+              onClick={onOpenWaitingRoom}
+              title="Salle d'attente"
+              aria-label={`Salle d'attente : ${waitingSummaryText}`}
+              className="group relative sm:col-span-2 lg:col-span-2 min-w-0 rounded-3xl bg-gradient-to-br from-white via-[#f2fbfd] to-[#dff3f7] hover:to-[#cdebf2] text-slate-900 border border-white border-b-[5px] border-b-[#5ec6d8] px-6 sm:px-8 py-5 sm:py-6 min-h-[188px] sm:min-h-[208px] flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 text-center sm:text-left transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_18px_32px_-12px_rgba(14,116,144,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]/50"
             >
               <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 min-w-0 flex-1">
-                <div className="w-[96px] h-[96px] sm:w-[118px] sm:h-[118px] rounded-[24px] overflow-hidden shadow-[0_12px_24px_-8px_rgba(37,99,235,0.34)] border-2 border-white bg-white shrink-0">
+                <div className="w-[96px] h-[96px] sm:w-[118px] sm:h-[118px] rounded-[24px] overflow-hidden shadow-[0_12px_24px_-8px_rgba(14,116,144,0.34)] border-2 border-white bg-white shrink-0">
                   <img
-                    src={homeAgendaIcon}
+                    src={homeWaitingIcon}
                     alt=""
                     aria-hidden="true"
                     referrerPolicy="no-referrer"
@@ -210,45 +223,45 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-blue-900 group-hover:text-blue-950 leading-tight">
-                    Agenda
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0e4a5f] group-hover:text-[#0b3949] leading-tight">
+                    Salle d'attente
                   </h2>
-                  <p className="mt-1 text-sm font-semibold text-blue-700/80 leading-snug">
-                    Planning &amp; rendez-vous
+                  <p className="mt-1 text-sm font-semibold text-[#0e7490]/85 leading-snug">
+                    File d'attente &amp; accueil
                   </p>
                   <p className="mt-2.5 text-xs sm:text-[13px] font-bold text-[#0e4a5f] tabular-nums leading-snug flex items-center justify-center sm:justify-start gap-1.5">
-                    <Calendar size={14} className="text-blue-600 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{agendaSummaryText}</span>
+                    <Users size={14} className="text-[#0e7490] shrink-0" aria-hidden="true" />
+                    <span className="truncate">{waitingSummaryText}</span>
                   </p>
                 </div>
               </div>
 
               <div
                 aria-hidden="true"
-                className="hidden sm:flex w-11 h-11 rounded-2xl bg-white/85 group-hover:bg-blue-600 text-blue-700 group-hover:text-white border border-blue-100 shadow-sm items-center justify-center shrink-0 transition-all duration-200 group-hover:translate-x-0.5"
+                className="hidden sm:flex w-11 h-11 rounded-2xl bg-white/85 group-hover:bg-[#0e7490] text-[#0e7490] group-hover:text-white border border-cyan-100 shadow-sm items-center justify-center shrink-0 transition-all duration-200 group-hover:translate-x-0.5"
               >
                 <ArrowRight size={20} strokeWidth={2.4} />
               </div>
             </button>
           )}
 
-          {onOpenWaitingRoom && (
+          {onOpenAgenda && (
             <button
               type="button"
-              data-testid="home-waiting-room-card"
-              onClick={onOpenWaitingRoom}
-              title="Salle d'attente"
-              aria-label={`Salle d'attente${waitingCount > 0 ? ` (${waitingCount})` : ''}`}
-              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f2fbfd] to-[#dff3f7] hover:to-[#cdebf2] text-slate-900 border border-white border-b-[5px] border-b-[#5ec6d8] px-4 py-5 min-h-[188px] sm:min-h-[208px] flex flex-col items-center justify-center text-center gap-3 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(14,116,144,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]/50"
+              data-testid="home-agenda-card"
+              onClick={onOpenAgenda}
+              title={agendaSummaryText}
+              aria-label={`Agenda : ${agendaSummaryText}`}
+              className="group relative flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-white via-[#f3f8ff] to-[#dceaff] hover:to-[#cfe1fd] text-slate-900 border border-white border-b-[5px] border-b-[#93c5fd] px-4 py-5 min-h-[188px] sm:min-h-[208px] flex flex-col items-center justify-center text-center gap-3 transition-all duration-200 hover:-translate-y-1 active:translate-y-0 shadow-[0_16px_28px_-12px_rgba(37,99,235,0.28),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
             >
-              {waitingCount > 0 && (
-                <span className="absolute top-3.5 right-3.5 inline-flex items-center justify-center min-w-[26px] h-[26px] px-2 rounded-full bg-[#0e7490] text-white text-xs font-black font-mono tabular-nums shadow-sm">
-                  {waitingCount}
+              {agendaSummary.todayCount > 0 && (
+                <span className="absolute top-3.5 right-3.5 inline-flex items-center justify-center min-w-[26px] h-[26px] px-2 rounded-full bg-blue-600 text-white text-xs font-black font-mono tabular-nums shadow-sm">
+                  {agendaSummary.todayCount}
                 </span>
               )}
-              <div className="w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-2xl overflow-hidden shadow-[0_8px_18px_-6px_rgba(14,116,144,0.3)] border border-white bg-white shrink-0">
+              <div className="w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-2xl overflow-hidden shadow-[0_8px_18px_-6px_rgba(37,99,235,0.3)] border border-white bg-white shrink-0">
                 <img
-                  src={homeWaitingIcon}
+                  src={homeAgendaIcon}
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
@@ -256,11 +269,11 @@ const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 />
               </div>
               <div className="min-w-0 max-w-full">
-                <p className="text-[15px] sm:text-base font-extrabold leading-tight text-[#0e4a5f] group-hover:text-[#0c5d73] inline-flex items-center justify-center gap-1.5">
-                  <span className="truncate">Salle d'attente</span>
+                <p className="text-[15px] sm:text-base font-extrabold leading-tight text-blue-900 group-hover:text-blue-950 inline-flex items-center justify-center gap-1.5">
+                  <span className="truncate">Agenda</span>
                   <ArrowRight
                     size={15}
-                    className="shrink-0 text-[#0e7490]/65 group-hover:text-[#0e7490] group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                    className="shrink-0 text-blue-600/65 group-hover:text-blue-700 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
                     aria-hidden="true"
                   />
                 </p>
